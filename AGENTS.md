@@ -14,8 +14,17 @@ Demonstration of how federated learning can train a foundation model for the pow
   `interface.py`, and their configuration is Python code
 - Run config defaults are in `[tool.flwr.app.config.<name>]` of `pyproject.toml`
 - The `gridfm` command-line interface is the `gridfm_cli` package. Federations are in
-  `federations/<name>/`, Dockerfiles in `build/`, scripts in `scripts/`, marimo
-  notebooks in `notebooks/`, tests in `tests/` and example configs in `docs/examples/`
+  `federations/<name>/`, the Docker image in `build/flower/`, scripts in `scripts/`,
+  marimo notebooks in `notebooks/`, tests in `tests/` and example configs in
+  `docs/examples/`
+- `slurm/federation.sbatch` is the Slurm job script that runs one experiment on a
+  federation with the `local` backend on one node. `slurm/test-cluster/compose.yml` is
+  the local Slurm test cluster: the git submodule `slurm/slurm-docker-cluster/` with the
+  changes in `slurm/test-cluster/`
+- `flower-home/config.toml` holds the SuperLink connection `gridfm` that `gridfm run`
+  passes to `flwr run` through `FLWR_HOME`
+- `gridfm` stores no state files. Each command asks Docker Compose or port 8000 what
+  runs, so `up`, `run` and `down` take `--backend`
 - `torch-scatter`, which gridfm-graphkit imports, is built from source by `uv sync`,
   which needs a C++ compiler
 

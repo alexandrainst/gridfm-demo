@@ -2,10 +2,12 @@
 
 [`docs/architecture/`](architecture/README.md) describes how the project works, from its
 goals and building blocks to its decision records and glossary. The how-to guides
-describe how to extend it:
+describe how to extend it and run it on a cluster:
 
 - [How to Add an Experiment](how-to/add-experiment.md)
 - [How to Add a Federation](how-to/add-federation.md)
+- [How to Run an Experiment on Slurm](how-to/run-on-slurm.md)
+- [How to Test on a Local Slurm Cluster](how-to/test-on-a-local-slurm-cluster.md)
 
 ## Tools
 

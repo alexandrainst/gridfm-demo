@@ -5,8 +5,8 @@ grid data, so that you can run experiments on it with `gridfm`.
 
 Prerequisites:
 
-- Docker with Docker Compose
 - The project dependencies, installed with `uv sync`
+- Docker with Docker Compose, to run the federation with the `docker` backend
 
 ## Steps
 
@@ -52,78 +52,63 @@ Prerequisites:
    ls federations/<name>/data/client_0/<network.name>/processed/data_index_*.pt | wc -l
    ```
 
-6. Write `federations/<name>/compose.yml` with the SuperLink, the ServerApp and their
-   network. Do not set a top-level `name:`, so that Docker Compose names the project
-   after the folder and `gridfm` can tell whether the federation is up:
+6. Write `federations/<name>/compose.yml` with the SuperLink. Do not set a top-level
+   `name:`, so that Docker Compose names the project after the folder and `gridfm` can
+   tell whether the federation is up:
 
    ```yaml
    services:
      superlink:
-       image: flwr/superlink:1.23.0
-       command: [--insecure, --isolation, process]
-       ports:
-         - "127.0.0.1:9093:9093"
-       networks:
-         - flwr-network
-
-     serverapp:
-       image: gridfm-flower-serverapp:1.23.0
+       image: gridfm-flower:1.45.0
        build:
-         context: ../../build/server
+         context: ../../build/flower
+       entrypoint: ["flower-superlink"]
        command:
-         [--insecure, --plugin-type, serverapp, --appio-api-address, superlink:9091]
+         - --insecure
+         - --host
+         - 0.0.0.0
+         # The image bundles the app's dependencies.
+         - --disable-runtime-dependency-installation
+       ports:
+         - "127.0.0.1:8000:8000"
+       environment:
+         GRIDFM_OUTPUT_DIR: /outputs
        volumes:
          - ../../outputs/<name>:/outputs
        networks:
          - flwr-network
-       depends_on:
-         - superlink
 
    networks:
      flwr-network:
        driver: bridge
    ```
 
-7. Add a SuperNode and a ClientApp under `services:` for each client, and replace the
-   placeholders in them:
+   The SuperLink runs the ServerApp as a subprocess, which writes each run to
+   `$GRIDFM_OUTPUT_DIR/<experiment>/<timestamp>/`.
+
+7. Add a SuperNode under `services:` for each client, and replace the placeholders in
+   it. The SuperNode runs its ClientApp as a subprocess. The `local` backend, also in
+   the Slurm job, reads each client's node config and data mount from this file, so keep
+   the `--node-config` argument and the data volume of every client:
 
    | Placeholder | Replace with                   | Client 0      |
    | ----------- | ------------------------------ | ------------- |
    | `<i>`       | Number in the config file name | `0`           |
    | `<n>`       | `<i>` plus 1                   | `1`           |
-   | `<port>`    | 9094 plus `<i>`                | `9094`        |
    | `<network>` | `network.name` of the client   | `case14_ieee` |
    | `<count>`   | Scenario count from step 5     | `40`          |
 
    ```yaml
    supernode-<n>:
-     image: flwr/supernode:1.23.0
+     image: gridfm-flower:1.45.0
+     entrypoint: ["flower-supernode"]
      command:
        - --insecure
        - --superlink
-       - superlink:9092
-       - --clientappio-api-address
-       - 0.0.0.0:<port>
-       - --isolation
-       - process
+       - superlink:8000
        - --node-config
        - "client-id=<i> data-dir='/data/client_<i>' networks='<network>'
          scenarios='<count>'"
-     networks:
-       - flwr-network
-     depends_on:
-       - superlink
-
-   clientapp-<n>:
-     image: gridfm-flower-clientapp:1.23.0
-     build:
-       context: ../../build/client
-     command:
-       - --insecure
-       - --plugin-type
-       - clientapp
-       - --appio-api-address
-       - supernode-<n>:<port>
      environment:
        OMP_NUM_THREADS: 1
        MKL_NUM_THREADS: 1
@@ -132,13 +117,13 @@ Prerequisites:
      networks:
        - flwr-network
      depends_on:
-       - serverapp
-       - supernode-<n>
+       - superlink
    ```
 
-   Leave out `build:` in every ClientApp except `clientapp-1`, so that the image is
-   built once. If a client has several networks, list their names in `networks` and
-   their scenario counts in `scenarios`, separated by commas and in the same order.
+   If a client has several networks, list their names in `networks` and their scenario
+   counts in `scenarios`, separated by commas and in the same order. To train on the
+   host's NVIDIA GPU, copy the `deploy:` block of the SuperNodes in
+   `federations/case14_2clients/compose.yml`.
 
 8. Do not change a client ID after the first run. An experiment can use the ID, for
    example to seed training, so a new ID can change the results of later runs.
@@ -148,16 +133,17 @@ Prerequisites:
 
 ## Confirm the Federation Works
 
-Start the federation and list its containers:
+Start the federation and list its containers. To use the `local` backend, add
+`--backend local` to `gridfm up`, `gridfm run` and `gridfm down`, and skip the second
+command:
 
 ```bash
 uv run gridfm up <name>
 docker compose -f federations/<name>/compose.yml ps
 ```
 
-You should see `superlink`, `serverapp` and one `supernode-<i+1>` and `clientapp-<i+1>`
-per client, all running. If `gridfm up` stops with a list of clients without data, run
-step 4 again.
+You should see `superlink` and one `supernode-<i+1>` per client, all running. If
+`gridfm up` stops with a list of clients without data, run step 4 again.
 
 Then run an experiment and check that its results appear in
 `outputs/<name>/<experiment>/`:
