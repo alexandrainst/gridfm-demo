@@ -54,9 +54,9 @@ def run_with_early_stopping(
     best_loss = float("inf")
     rounds_without_improvement = 0
 
-    # The round body follows `Strategy.start` of Flower 1.23 without its checks for
-    # missing replies: the aggregates are `None` only if no client replied, and the
-    # run then fails.
+    # The round body follows `Strategy.start` of Flower 1.45 without its checks for
+    # missing replies: a client that vanished sends no reply, so the round has fewer
+    # replies, and the aggregates are `None` only if no client replied.
     for current_round in range(1, max_rounds + 1):
         round_learning_rate = learning_rate.value
         train_replies = grid.send_and_receive(

@@ -3,8 +3,7 @@
 from pathlib import Path
 
 import pytest
-from flwr.app import Context, RecordDict
-from flwr.common.typing import UserConfig
+from flwr.app import Context, RecordDict, UserConfig
 
 from flower_app.interface import ClientDataset
 from flower_app.node_config import client_dataset
