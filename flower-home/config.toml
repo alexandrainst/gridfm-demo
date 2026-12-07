@@ -1,0 +1,8 @@
+# The Flower configuration that `gridfm run` points `flwr` at with FLWR_HOME, as
+# Flower reads SuperLink connections only from `$FLWR_HOME/config.toml`.
+[superlink]
+default = "gridfm"
+
+[superlink.gridfm]
+address = "127.0.0.1:8000"
+insecure = true
