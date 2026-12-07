@@ -10,7 +10,7 @@
 />
 </a>
 
-[![Code Coverage](https://img.shields.io/badge/Coverage-28%25-red.svg)](https://github.com/alexandrainst/gridfm-demo/tree/main/tests)
+[![Code Coverage](https://img.shields.io/badge/Coverage-56%25-orange.svg)](https://github.com/alexandrainst/gridfm-demo/tree/main/tests)
 
 Demonstration of how federated learning can train a foundation model for the power grid.
 
@@ -49,8 +49,8 @@ A federation is a set of clients and their synthetic data. Each one is a folder 
   generator costs and line admittances. The clients differ in their grid and their
   random seed (1001 and 2001). Both clients train on the host's NVIDIA GPU.
 - `case300_1client`: one client on the 300-bus `case300_ieee` from PGLib, with the data
-  settings of `case500_2clients` except for 500 load scenarios, and random seed 3001.
-  It is unseen test data for the models trained on `case500_2clients`, which
+  settings of `case500_2clients` except for 500 load scenarios, and random seed 3001. It
+  is unseen test data for the models trained on `case500_2clients`, which
   `notebooks/case300_comparison.py` compares on it. The experiments wait for two
   clients, so none of them trains on this federation.
 
@@ -86,11 +86,15 @@ An experiment is a training procedure run on a federation. Each one is a package
 ## Requirements
 
 - [uv](https://docs.astral.sh/uv/getting-started/installation/)
-- [Docker](https://docs.docker.com/get-docker/) with Docker Compose
 - A C++ compiler, such as `g++`, for building `torch-scatter`
-- An NVIDIA GPU and the
+- For the `docker` backend, [Docker](https://docs.docker.com/get-docker/) with Docker
+  Compose, and for GPU training an NVIDIA GPU with the
   [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
-  for training
+- For running on Slurm, a Slurm cluster, or Docker to
+  [test on a local one](docs/how-to/test-on-a-local-slurm-cluster.md)
+
+The `docker` federations reserve the host's NVIDIA GPU. The experiments train on a GPU
+when the client can see one and on the CPU otherwise.
 
 ## Usage
 
@@ -98,6 +102,22 @@ Run the demo with the `gridfm` command. Each command takes a federation from
 `federations/` or an experiment from `flower_app/experiments/` as its argument, and asks
 for one if it is left out. [Background](#background) describes the available federations
 and experiments, and `uv run gridfm --help` lists all commands.
+
+`gridfm up`, `gridfm run` and `gridfm down` work on one of two backends, chosen with
+`--backend`. Give the same backend to all three:
+
+| Aspect      | `docker`                                     | `local`                                   |
+| ----------- | -------------------------------------------- | ----------------------------------------- |
+| Runs Flower | In containers of the Compose file            | As processes in the foreground            |
+| Needs       | Docker                                       | Nothing else                              |
+| Software    | Image from `build/flower/`                   | The project's `.venv`                     |
+| Client data | `data/client_<i>` mounted into its container | Read in place                             |
+| Logs        | `docker compose logs`                        | The terminal of `gridfm up`               |
+| GPU         | Compose reserves the host's GPU              | The project's environment, if it sees one |
+| Stopped by  | `gridfm down`                                | Ctrl+C in the terminal of `gridfm up`     |
+
+The SuperLink listens on port 8000, so one federation runs at a time on a machine.
+[Run on Slurm](#run-on-slurm) uses the `local` backend inside a Slurm job.
 
 ### Generate Data
 
@@ -110,11 +130,22 @@ uv run gridfm data <federation>
 
 ### Start the Federation
 
-Start the federation in the background. This builds the Docker images, starts the
-SuperLink, one SuperNode and ClientApp per client, and the ServerApp:
+Start the federation in the background. This builds the Docker image and starts the
+SuperLink and one SuperNode per client as containers. The end-to-end run of this backend
+is not yet tested on Flower 1.45:
 
 ```bash
 uv run gridfm up <federation>
+```
+
+### Start the Federation Without Docker
+
+Start the SuperLink and one SuperNode per client as processes of the project's
+environment instead. They run in the foreground and print their output until you press
+Ctrl+C. Run the next commands with `--backend local` from another terminal:
+
+```bash
+uv run gridfm up <federation> --backend local
 ```
 
 ### Run an Experiment
@@ -167,6 +198,24 @@ kept:
 ```bash
 uv run gridfm down <federation>
 ```
+
+### Run on Slurm
+
+Submit one experiment as a Slurm job from the repository folder on a login node, after
+`uv sync` and `gridfm data`. The job script `slurm/federation.sbatch` starts the
+federation with the `local` backend on one node, runs the experiment, stops the
+federation and ends:
+
+```bash
+sbatch slurm/federation.sbatch <federation> <experiment>
+```
+
+The job logs to `slurm-<job ID>.out` and writes its results to `outputs/` as usual. It
+requests 3 CPUs, 6 GB and one GPU, shared by the SuperNodes, for 4 hours. Change them
+with `sbatch` options such as `--cpus-per-task`, `--mem`, `--gres=none` or `--time`. The
+[Slurm how-to](docs/how-to/run-on-slurm.md) covers cluster setup and the
+[local test cluster](docs/how-to/test-on-a-local-slurm-cluster.md) shows how to try the
+job script without one.
 
 ### Delete Data
 

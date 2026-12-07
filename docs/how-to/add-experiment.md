@@ -46,8 +46,9 @@ Prerequisites:
    `[tool.flwr.app.config.<name>]` of `pyproject.toml`. `flwr run` rejects keys that are
    not declared there.
 
-6. If the experiment needs a library that `build/client/pyproject.toml` or
-   `build/server/pyproject.toml` does not list, add it there and rebuild the images:
+6. If the experiment needs a library that `build/flower/pyproject.toml` does not list,
+   add it there and rebuild the image. The `local` backend and the Slurm job use the
+   project's environment instead, so add the library to the project with `uv add`:
 
    ```bash
    uv run gridfm build <federation>
@@ -67,9 +68,10 @@ uv run gridfm run <name>
 You should see the run's logs stream until it ends, and its results appear in
 `outputs/<federation>/<name>/<timestamp>/`.
 
-To change a run config value for a single run, call `flwr run` directly:
+To change a run config value for a single run, call `flwr run` directly with the
+repository's Flower home, which defines the connection `gridfm` to the SuperLink:
 
 ```bash
-uv run flwr run . local-deployment \
+FLWR_HOME=flower-home uv run flwr run . gridfm \
   --run-config "experiment='<name>' <name>.<key>=<value>" --stream
 ```
