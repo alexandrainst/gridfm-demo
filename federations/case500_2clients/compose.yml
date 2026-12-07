@@ -56,6 +56,8 @@ services:
       - superlink:9091
     volumes:
       - ../../outputs/case500_2clients:/outputs
+    environment:
+      GRIDFM_OUTPUT_DIR: /outputs
     networks:
       - flwr-network
     depends_on:
