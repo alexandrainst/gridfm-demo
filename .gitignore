@@ -27,3 +27,6 @@ __marimo__/
 
 # OpenSpec generates its agent skills with `openspec update`
 .claude/skills/openspec-*/
+
+# The logs of Slurm jobs, written to the folder of `sbatch`
+slurm-*.out
