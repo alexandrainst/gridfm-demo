@@ -8,12 +8,15 @@ import typer
 from .choices import choose_experiment, choose_federation, choose_run
 from .compose import compose, is_up
 from .data import clients_without_data, delete_data, generate_data
-from .flower import run_experiment, superlink_address, superlink_is_reachable
+from .flower import SUPERLINK_PORT, is_reachable, run_experiment
 from .paths import OUTPUTS_DIR
 from .predict import predict_run
 from .runs import missing_model_files
 
 logger = logging.getLogger(__name__)
+
+# Address of the SuperLink Exec API that experiments are submitted to.
+_SUPERLINK_ADDRESS = f"127.0.0.1:{SUPERLINK_PORT}"
 
 app = typer.Typer(
     help="Run federated learning experiments on local Flower federations.",
@@ -115,19 +118,22 @@ def up(federation: FederationArgument = None) -> None:
 def run(experiment: ExperimentArgument = None) -> None:
     """Run an experiment on the running federation and stream its logs.
 
+    Submits the experiment to the SuperLink on 127.0.0.1.
+
     Args:
         experiment:
           Name of the experiment, or `None` to ask the user.
 
     Raises:
         typer.Exit:
-          With code 1 if no SuperLink accepts connections at the address of the
-          Flower federation. The command that starts a federation is logged.
+          With code 1 if no SuperLink answers on 127.0.0.1, and with the exit code
+          of the experiment if it fails. The command that starts a federation is
+          logged.
     """
     chosen = choose_experiment(experiment=experiment)
-    if not superlink_is_reachable():
+    if not is_reachable(address=_SUPERLINK_ADDRESS, timeout=1.0):
         logger.error(
-            f"No federation is running at {superlink_address()}. Start one with:"
+            "No federation is running. Start one with:"
             "\n\n    uv run gridfm up <federation>\n"
         )
         raise typer.Exit(code=1)

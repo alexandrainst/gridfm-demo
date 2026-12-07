@@ -1,0 +1,4 @@
+# Flower may write other files into its home folder.
+*
+!.gitignore
+!config.toml

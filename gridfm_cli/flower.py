@@ -1,17 +1,23 @@
 """Flower commands on the running federation."""
 
 import socket
-import tomllib
+import sys
+from pathlib import Path
 
-from .paths import REPO_ROOT
+from .paths import FLOWER_HOME, REPO_ROOT
 from .process import run
 
-# Name of the Flower federation in `pyproject.toml` that experiments are submitted to.
-FLOWER_FEDERATION = "local-deployment"
+SUPERLINK_PORT = 8000
+# Name of the SuperLink connection in `FLOWER_HOME / "config.toml"`.
+CONNECTION_NAME = "gridfm"
 
 
 def run_experiment(experiment: str) -> None:
-    """Submit an experiment to `FLOWER_FEDERATION` and stream its logs.
+    """Submit an experiment to the SuperLink on 127.0.0.1 and stream its logs.
+
+    Runs `flwr run` of the running Python environment with `FLWR_HOME` set to
+    `FLOWER_HOME`, whose `config.toml` defines the connection `CONNECTION_NAME`.
+    Stops the command-line interface with the exit code of `flwr run` if it fails.
 
     Args:
         experiment:
@@ -19,38 +25,35 @@ def run_experiment(experiment: str) -> None:
     """
     run(
         command=[
-            "flwr",
+            # The `flwr` of this environment, also when the PATH lacks it.
+            str(Path(sys.executable).parent / "flwr"),
             "run",
             ".",
-            FLOWER_FEDERATION,
+            CONNECTION_NAME,
             "--run-config",
             f"experiment='{experiment}'",
             "--stream",
         ],
         cwd=REPO_ROOT,
+        env={"FLWR_HOME": str(FLOWER_HOME)},
     )
 
 
-def superlink_address() -> str:
-    """Return the address of the SuperLink that experiments are submitted to.
+def is_reachable(address: str, timeout: float) -> bool:
+    """Return whether a TCP connection to an address succeeds.
+
+    Args:
+        address:
+          Address as `host:port`.
+        timeout:
+          Seconds to wait for the connection.
 
     Returns:
-        The `address` of `FLOWER_FEDERATION` in `pyproject.toml`, as `host:port`.
+        Whether the connection succeeded within `timeout`.
     """
-    with (REPO_ROOT / "pyproject.toml").open("rb") as file:
-        pyproject = tomllib.load(file)
-    return pyproject["tool"]["flwr"]["federations"][FLOWER_FEDERATION]["address"]
-
-
-def superlink_is_reachable() -> bool:
-    """Return whether the SuperLink of `superlink_address` accepts connections.
-
-    Returns:
-        Whether a TCP connection to the address succeeds within one second.
-    """
-    host, port = superlink_address().rsplit(":", maxsplit=1)
+    host, port = address.rsplit(":", maxsplit=1)
     try:
-        with socket.create_connection(address=(host, int(port)), timeout=1.0):
+        with socket.create_connection(address=(host, int(port)), timeout=timeout):
             return True
     except OSError:
         return False
