@@ -166,11 +166,11 @@ def predict(federation: FederationArgument = None, run: RunArgument = None) -> N
         paths = predict_run(run=chosen)
     except PermissionError as err:
         # Graphkit writes a client's `processed/` folder when it is missing or stale,
-        # and the ClientApp containers create that folder as root.
+        # and the Docker SuperNode containers, which run as root, create that folder.
         logger.error(
-            f"Cannot write {err.filename}. The ClientApp containers create the "
-            "processed/ folders as root. Change their owner to your user, or delete "
-            "them and run an experiment again."
+            f"Cannot write {err.filename}. The Docker SuperNode containers run as root "
+            "and create the processed/ folders. Change their owner to your user, or "
+            "delete them and run an experiment again."
         )
         raise typer.Exit(code=1) from err
     for path in paths:
