@@ -1,1 +1,1 @@
-"""Test suite of the gridfm_demo project."""
+"""Test suite of the gridfm-demo project."""

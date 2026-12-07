@@ -1,5 +1,5 @@
 [project]
-name = "gridfm_demo"
+name = "gridfm-demo"
 version = "0.0.0"
 description = "Demonstration of how federated learning can train a foundation model for the power grid."
 readme = "README.md"
@@ -19,7 +19,7 @@ dependencies = [
     "pandapower>=3.5.4",
     "numpy>=2.4.6",
     "typer>=0.12.5",
-    "flwr==1.23.0",
+    "flwr==1.45.0",
     "torch>=2.14.1",
     "lightning>=2.6.6",
     "pyyaml>=6.0.3",
@@ -211,10 +211,3 @@ seed = 0
 max-epochs = 300
 patience = 3
 seed = 0
-
-[tool.flwr.federations]
-default = "local-deployment"
-
-[tool.flwr.federations.local-deployment]
-address = "127.0.0.1:9093"
-insecure = true

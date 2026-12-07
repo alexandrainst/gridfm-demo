@@ -7,8 +7,7 @@ from pathlib import Path
 
 import lightning as L
 import torch
-from flwr.app import ArrayRecord, ConfigRecord, Context, MetricRecord
-from flwr.common.typing import UserConfig
+from flwr.app import ArrayRecord, ConfigRecord, Context, MetricRecord, UserConfig
 from flwr.serverapp import Grid
 from flwr.serverapp.strategy import FedAvg, Result
 

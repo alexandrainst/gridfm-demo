@@ -13,8 +13,8 @@ from flwr.app import (
     Message,
     MessageType,
     RecordDict,
+    UserConfig,
 )
-from flwr.common.typing import UserConfig
 from flwr.serverapp import Grid
 from flwr.serverapp.strategy.strategy_utils import aggregate_metricrecords
 
@@ -35,6 +35,7 @@ def main(grid: Grid, context: Context, paths: ServerPaths) -> None:
     `local-epochs` epochs and evaluates it on its own validation data. The models are
     not aggregated. The clients' metrics are averaged as FedAvg averages them, weighted
     by `"num-examples"`.
+    `check_replies` raises a `RuntimeError` if a client replies with an error.
 
     Args:
         grid:
@@ -47,10 +48,6 @@ def main(grid: Grid, context: Context, paths: ServerPaths) -> None:
           metrics under `"evaluate_clientapp"` and round `"1"` as in FedAvg's
           `metrics.json`, and `run_config.json`, which also holds the Flower run ID
           under `"run-id"`.
-
-    Raises:
-        RuntimeError:
-          If a client replies with an error.
     """
     config = _experiment_config(run_config=context.run_config)
     local_epochs = int(config["local-epochs"])
@@ -73,9 +70,7 @@ def main(grid: Grid, context: Context, paths: ServerPaths) -> None:
     ]
 
     replies = list(grid.send_and_receive(messages))
-    for reply in replies:
-        if reply.has_error():
-            raise RuntimeError(f"A client failed to train: {reply.error}")
+    check_replies(replies=replies, expected=len(messages))
     averaged = aggregate_metricrecords(
         records=[reply.content for reply in replies],
         weighting_metric_name="num-examples",
@@ -123,3 +118,26 @@ def _experiment_config(run_config: UserConfig) -> UserConfig:
         for key, value in run_config.items()
         if key.startswith(prefix)
     }
+
+
+def check_replies(replies: list[Message], expected: int) -> None:
+    """Check that every client replied without an error.
+
+    Args:
+        replies:
+          Replies received from the clients.
+        expected:
+          Number of messages sent.
+
+    Raises:
+        RuntimeError:
+          If fewer replies than `expected` were received, or a reply has an error.
+    """
+    if len(replies) < expected:
+        raise RuntimeError(
+            f"Only {len(replies)} of {expected} clients replied, "
+            f"{expected - len(replies)} missing"
+        )
+    for reply in replies:
+        if reply.has_error():
+            raise RuntimeError(f"A client failed to train: {reply.error}")
