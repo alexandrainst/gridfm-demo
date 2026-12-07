@@ -1,0 +1,27 @@
+# Changes to the docker-compose.yml of slurm-docker-cluster, included by compose.yml.
+# Relative paths are relative to slurm/slurm-docker-cluster/, so `../..` is the
+# repository, which every node mounts at /workspace.
+x-gridfm-node: &gridfm-node
+  image: gridfm-slurm-node:26.05.5
+  build:
+    context: ../..
+    dockerfile: slurm/test-cluster/Dockerfile
+    # The node image builds on the Slurm image that the slurmdbd service builds.
+    additional_contexts:
+      slurm: service:slurmdbd
+  # Compose merges volumes by target, so the nodes keep their own volumes.
+  volumes:
+    - ../..:/workspace
+
+services:
+  slurmctld:
+    <<: *gridfm-node
+    # The controller plays the login node: `docker compose exec slurmctld sbatch ...`
+    # runs in the repository, and the jobs inherit GRIDFM_VENV from `sbatch`.
+    working_dir: /workspace
+    environment:
+      GRIDFM_VENV: /opt/venv
+  cpu-worker:
+    <<: *gridfm-node
+  gpu-worker:
+    <<: *gridfm-node
