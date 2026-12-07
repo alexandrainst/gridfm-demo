@@ -1,0 +1,14 @@
+# A small Slurm cluster in Docker for testing slurm/federation.sbatch: the
+# slurm-docker-cluster in the git submodule slurm/slurm-docker-cluster/, with the changes
+# in compose.override.yml. See docs/how-to/test-on-a-local-slurm-cluster.md.
+#
+#   docker compose -f slurm/test-cluster/compose.yml up -d --build --wait
+#
+# The worker nodes find each other through container names that start with the
+# project name, which the cluster's entrypoint expects to be `slurm`.
+name: slurm
+
+include:
+  - path:
+      - ../slurm-docker-cluster/docker-compose.yml
+      - compose.override.yml
