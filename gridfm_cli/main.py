@@ -5,18 +5,18 @@ import typing as t
 
 import typer
 
+from . import local
 from .choices import choose_experiment, choose_federation, choose_run
 from .compose import compose, is_up
 from .data import clients_without_data, delete_data, generate_data
-from .flower import SUPERLINK_PORT, is_reachable, run_experiment
+from .flower import is_reachable, run_experiment
 from .paths import OUTPUTS_DIR
 from .predict import predict_run
 from .runs import missing_model_files
 
-logger = logging.getLogger(__name__)
+Backend = t.Literal["docker", "local"]
 
-# Address of the SuperLink Exec API that experiments are submitted to.
-_SUPERLINK_ADDRESS = f"127.0.0.1:{SUPERLINK_PORT}"
+logger = logging.getLogger(__name__)
 
 app = typer.Typer(
     help="Run federated learning experiments on local Flower federations.",
@@ -46,6 +46,7 @@ ExperimentArgument = t.Annotated[
         show_default=False,
     ),
 ]
+BackendOption = t.Annotated[Backend, typer.Option(help="Where the federation runs.")]
 
 
 @app.callback()
@@ -88,18 +89,28 @@ def build(federation: FederationArgument = None) -> None:
     compose(federation=choose_federation(federation=federation), args=["build"])
 
 
-@app.command(help="Start a federation in the background.")
-def up(federation: FederationArgument = None) -> None:
-    """Start a federation in the background.
+@app.command(help="Start a federation.")
+def up(
+    federation: FederationArgument = None, backend: BackendOption = "docker"
+) -> None:
+    """Start a federation.
+
+    The `docker` backend starts the containers in the background. The `local`
+    backend runs the processes in the foreground until SIGINT or SIGTERM, which
+    stops them and exits with code 0.
 
     Args:
         federation:
           Name of the federation, or `None` to ask the user.
+        backend:
+          Where to run the federation.
 
     Raises:
         typer.Exit:
-          With code 1 if a client of the federation has no generated data. The
-          clients and the command that generates their data are logged.
+          With code 1 if a client of the federation has no generated data, if the
+          SuperLink port is in use, if a local process exits on its own, or if the
+          backend fails to start the federation. The reason and the command that
+          fixes it are logged.
     """
     chosen = choose_federation(federation=federation)
     missing = clients_without_data(federation=chosen)
@@ -109,13 +120,25 @@ def up(federation: FederationArgument = None) -> None:
             f"with:\n\n    uv run gridfm data {chosen}\n"
         )
         raise typer.Exit(code=1)
+    if is_reachable(address=local.SUPERLINK_ADDRESS, timeout=1.0):
+        logger.error(local.port_in_use_message())
+        raise typer.Exit(code=1)
     # Docker would create the mounted folder as root if it did not exist.
     (OUTPUTS_DIR / chosen).mkdir(parents=True, exist_ok=True)
-    compose(federation=chosen, args=["up", "-d", "--build"])
+    try:
+        if backend == "docker":
+            compose(federation=chosen, args=["up", "-d", "--build"])
+        else:
+            local.serve(federation=chosen)
+    except RuntimeError as err:
+        logger.error(str(err))
+        raise typer.Exit(code=1) from err
 
 
 @app.command(help="Run an experiment on the running federation and stream its logs.")
-def run(experiment: ExperimentArgument = None) -> None:
+def run(
+    experiment: ExperimentArgument = None, backend: BackendOption = "docker"
+) -> None:
     """Run an experiment on the running federation and stream its logs.
 
     Submits the experiment to the SuperLink on 127.0.0.1.
@@ -123,6 +146,8 @@ def run(experiment: ExperimentArgument = None) -> None:
     Args:
         experiment:
           Name of the experiment, or `None` to ask the user.
+        backend:
+          Where the federation runs.
 
     Raises:
         typer.Exit:
@@ -131,10 +156,11 @@ def run(experiment: ExperimentArgument = None) -> None:
           logged.
     """
     chosen = choose_experiment(experiment=experiment)
-    if not is_reachable(address=_SUPERLINK_ADDRESS, timeout=1.0):
+    if not is_reachable(address=local.SUPERLINK_ADDRESS, timeout=1.0):
+        flag = "" if backend == "docker" else f" --backend {backend}"
         logger.error(
             "No federation is running. Start one with:"
-            "\n\n    uv run gridfm up <federation>\n"
+            f"\n\n    uv run gridfm up <federation>{flag}\n"
         )
         raise typer.Exit(code=1)
     run_experiment(experiment=chosen)
@@ -183,15 +209,29 @@ def predict(federation: FederationArgument = None, run: RunArgument = None) -> N
         logger.info(f"Wrote {path}.")
 
 
-@app.command(help="Stop a federation and remove its containers.")
-def down(federation: FederationArgument = None) -> None:
-    """Stop a federation and remove its containers.
+@app.command(help="Stop a federation.")
+def down(
+    federation: FederationArgument = None, backend: BackendOption = "docker"
+) -> None:
+    """Stop a federation: remove its containers.
+
+    With the `local` backend, only logs that the federation stops with Ctrl+C in the
+    terminal where it runs.
 
     Args:
         federation:
           Name of the federation, or `None` to ask the user.
+        backend:
+          Where the federation runs.
     """
-    compose(federation=choose_federation(federation=federation), args=["down"])
+    chosen = choose_federation(federation=federation)
+    if backend == "docker":
+        compose(federation=chosen, args=["down"])
+    else:
+        logger.info(
+            "A local federation runs in the foreground. Stop it with Ctrl+C in the "
+            "terminal where it runs."
+        )
 
 
 @app.command(help="Delete the generated data of a federation.")
@@ -226,12 +266,19 @@ def _require_down(federation: str) -> None:
 
     Raises:
         typer.Exit:
-          With code 1 if a container of the federation is running. The command that
-          stops the federation is logged.
+          With code 1 if a container of the federation runs or if a SuperLink
+          answers on 127.0.0.1. The command that stops it is logged.
     """
     if is_up(federation=federation):
         logger.error(
             f"{federation} is running and uses its data. Stop it first with:"
             f"\n\n    uv run gridfm down {federation}\n"
+        )
+        raise typer.Exit(code=1)
+    if is_reachable(address=local.SUPERLINK_ADDRESS, timeout=1.0):
+        logger.error(
+            "A federation runs on this machine and may use the data of "
+            f"{federation}. Stop it first: press Ctrl+C where `gridfm up --backend "
+            "local` runs, or run:\n\n    uv run gridfm down <federation>\n"
         )
         raise typer.Exit(code=1)

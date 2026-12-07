@@ -84,6 +84,23 @@ def read_clients(federation: str) -> list[ClientData]:
     return sorted(clients, key=lambda client: client.client_id)
 
 
+def host_node_config(client: ClientData) -> str:
+    """Return the `--node-config` value that points a SuperNode at the host data.
+
+    Args:
+        client:
+          The client dataset.
+
+    Returns:
+        The node config string with `data-dir` set to the absolute host folder.
+    """
+    return (
+        f"client-id={client.client_id} data-dir='{client.data_dir}' "
+        f"networks='{','.join(client.networks)}' "
+        f"scenarios='{','.join(str(count) for count in client.scenarios)}'"
+    )
+
+
 def _split(value: str) -> list[str]:
     """Split a comma-separated node config value.
 
