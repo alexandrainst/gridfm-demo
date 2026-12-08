@@ -11,6 +11,8 @@ import yaml
 from gridfm_datakit import generate_power_flow_data
 
 from .paths import REPO_ROOT, federation_dir
+from .ui import confirm as ask
+from .ui import is_interactive
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +70,8 @@ def delete_data(federation: str, confirm: bool) -> None:
           Whether to ask the user before deleting.
 
     Raises:
+        typer.BadParameter:
+          If `confirm` is set and no terminal is attached to ask the user.
         typer.Abort:
           If the user declines the deletion.
     """
@@ -75,8 +79,14 @@ def delete_data(federation: str, confirm: bool) -> None:
     if not data_dir.exists():
         logger.info(f"Nothing to delete: {data_dir} does not exist.")
         return
-    if confirm and not typer.confirm(f"Delete {data_dir}?"):
-        raise typer.Abort()
+    if confirm:
+        if not is_interactive():
+            raise typer.BadParameter(
+                "Deleting needs a confirmation, and no terminal is attached to ask. "
+                "Add --yes to delete without one."
+            )
+        if not ask(message=f"Delete {data_dir}?", default=False):
+            raise typer.Abort()
     shutil.rmtree(data_dir)
     logger.info(f"Deleted {data_dir}.")
 
