@@ -18,8 +18,8 @@ The development tools are
 [Nix](https://nixos.org/), `flake.nix` provides uv and the development tools, but not
 Docker. Start its shell with `nix develop`.
 
-Set up the environment, then run the formatters, linters and type checkers, the tests
-and the Markdown formatter:
+Run `make` to list the targets. Set up the environment, then run the formatters, linters
+and type checkers, the tests and the Markdown formatter:
 
 ```bash
 make install
