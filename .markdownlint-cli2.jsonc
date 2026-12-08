@@ -1,0 +1,6 @@
+// Settings of markdownlint-cli2; the rules are in .markdownlint.jsonc.
+{
+  // Slidev slides are not plain Markdown: the front matter of each slide reads as a
+  // heading, and the images are HTML.
+  "ignores": ["docs/presentations/**/slides.md"]
+}
