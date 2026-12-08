@@ -52,8 +52,13 @@ def centred_text(x: float, y: float, lines: list[str], size: int, color: str):
     for index, line in enumerate(lines):
         offset = (len(lines) - 1) / 2 - index
         axis.text(
-            x, y + offset * LINE_SPACING, line, ha="center", va="center",
-            fontsize=size, color=color,
+            x,
+            y + offset * LINE_SPACING,
+            line,
+            ha="center",
+            va="center",
+            fontsize=size,
+            color=color,
         )
 
 
@@ -68,12 +73,22 @@ for index, (name, bottom) in enumerate(CLIENT_BOTTOMS.items()):
     middle = bottom + CLIENT_HEIGHT / 2
     centre_x = CLIENT_X + CLIENT_WIDTH / 2
     axis.text(
-        centre_x, middle + 0.35, name, ha="center", va="center",
-        fontsize=TITLE_SIZE, color=DARK,
+        centre_x,
+        middle + 0.35,
+        name,
+        ha="center",
+        va="center",
+        fontsize=TITLE_SIZE,
+        color=DARK,
     )
     axis.text(
-        centre_x, middle - 0.35, "data stays here", ha="center", va="center",
-        fontsize=BODY_SIZE, color=TEXT,
+        centre_x,
+        middle - 0.35,
+        "data stays here",
+        ha="center",
+        va="center",
+        fontsize=BODY_SIZE,
+        color=TEXT,
     )
     # Two lanes per client: the model and the validation loss go up, the global
     # model comes back.
@@ -83,15 +98,18 @@ for index, (name, bottom) in enumerate(CLIENT_BOTTOMS.items()):
         # Only the first client is labelled, the others repeat the same pattern.
         centre = (LEFT + RIGHT) / 2
         centred_text(
-            centre, middle + 1.2, ["model update", "+ validation loss"],
-            size=BODY_SIZE, color=DARK,
+            centre,
+            middle + 1.2,
+            ["model update", "+ validation loss"],
+            size=BODY_SIZE,
+            color=DARK,
         )
-        centred_text(
-            centre, middle - 0.1, ["global model"], size=BODY_SIZE, color=TEXT
-        )
+        centred_text(centre, middle - 0.1, ["global model"], size=BODY_SIZE, color=TEXT)
 
 # The dots sit midway between Client 2 and Client N.
-dots_middle = (CLIENT_BOTTOMS["Client 2"] + CLIENT_BOTTOMS["Client $N$"] + CLIENT_HEIGHT) / 2
+dots_middle = (
+    CLIENT_BOTTOMS["Client 2"] + CLIENT_BOTTOMS["Client $N$"] + CLIENT_HEIGHT
+) / 2
 for offset in (0.35, 0.0, -0.35):
     axis.add_patch(
         Circle((CLIENT_X + CLIENT_WIDTH / 2, dots_middle + offset), 0.06, color=DARK)
@@ -113,8 +131,13 @@ centred_text(
 # server functions use the body size, and the stop rule uses the same size.
 top_middle = (STOP_Y + STOP_HEIGHT + SERVER_Y + SERVER_HEIGHT) / 2
 axis.text(
-    server_middle, top_middle + 1.95, "Server", ha="center", va="center",
-    fontsize=TITLE_SIZE, color=DARK,
+    server_middle,
+    top_middle + 1.95,
+    "Server",
+    ha="center",
+    va="center",
+    fontsize=TITLE_SIZE,
+    color=DARK,
 )
 centred_text(
     server_middle,

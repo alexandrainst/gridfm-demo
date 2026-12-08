@@ -25,7 +25,9 @@ for axis, (name, path, color) in zip(axes, GRIDS, strict=True):
     position = nx.spring_layout(graph, seed=1, k=0.15, iterations=200)
     nx.draw_networkx_edges(graph, position, ax=axis, edge_color="#95989C", width=0.8)
     nx.draw_networkx_nodes(graph, position, ax=axis, node_size=14, node_color=color)
-    axis.set_title(f"{name}: {graph.number_of_nodes()} nodes", fontsize=24, color="#002A3F")
+    axis.set_title(
+        f"{name}: {graph.number_of_nodes()} nodes", fontsize=24, color="#002A3F"
+    )
     axis.set_axis_off()
 figure.tight_layout()
 figure.savefig(output, dpi=130, transparent=True)

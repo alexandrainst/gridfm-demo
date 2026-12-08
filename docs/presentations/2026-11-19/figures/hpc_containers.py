@@ -27,16 +27,30 @@ tab_title(axis, 0.5, SERVER_TOP, "Server", DARK)
 INNER_Y, INNER_WIDTH, INNER_HEIGHT = 11.1, 3.5, 1.2
 LINK_X, APP_X = 3.2, 7.9
 labelled_box(
-    axis, LINK_X, INNER_Y, INNER_WIDTH, INNER_HEIGHT, color=DARK, title="SuperLink",
-    lines=("relays messages",), logos={0: ("flower-mark",)},
+    axis,
+    LINK_X,
+    INNER_Y,
+    INNER_WIDTH,
+    INNER_HEIGHT,
+    color=DARK,
+    title="SuperLink",
+    lines=("relays messages",),
+    logos={0: ("flower-mark",)},
 )
 labelled_box(
-    axis, APP_X, INNER_Y, INNER_WIDTH + 0.3, INNER_HEIGHT, color=DARK,
-    title="ServerApp", lines=("averages models",),
+    axis,
+    APP_X,
+    INNER_Y,
+    INNER_WIDTH + 0.3,
+    INNER_HEIGHT,
+    color=DARK,
+    title="ServerApp",
+    lines=("averages models",),
 )
 middle = INNER_Y + INNER_HEIGHT / 2
-arrow(axis, (LINK_X + INNER_WIDTH + 0.12, middle), (APP_X - 0.12, middle), DARK,
-      both=True)
+arrow(
+    axis, (LINK_X + INNER_WIDTH + 0.12, middle), (APP_X - 0.12, middle), DARK, both=True
+)
 
 # Clients 1 and 2, dots, and client M. Each client is one HPC site.
 CLIENT_Y, CLIENT_TOP, CLIENT_WIDTH = 0.25, 8.9, 3.8
@@ -45,29 +59,67 @@ NODE_HEIGHT, APP_HEIGHT, SMALL_HEIGHT = 1.2, 1.4, 1.2
 CLIENTS = ((0.2, "1"), (4.4, "2"), (10.0, "$M$"))
 for x, name in CLIENTS:
     inner_x, inner_width = x + 0.2, CLIENT_WIDTH - 0.4
-    box(axis, x, CLIENT_Y, CLIENT_WIDTH, CLIENT_TOP - CLIENT_Y, BLUE,
-        fill=CLIENT_TINT, zorder=0)
+    box(
+        axis,
+        x,
+        CLIENT_Y,
+        CLIENT_WIDTH,
+        CLIENT_TOP - CLIENT_Y,
+        BLUE,
+        fill=CLIENT_TINT,
+        zorder=0,
+    )
     tab_title(axis, x + 0.3, CLIENT_TOP, f"Client {name} (HPC)", BLUE)
     labelled_box(
-        axis, inner_x, NODE_Y, inner_width, NODE_HEIGHT, color=BLUE,
-        title=f"SuperNode {name}", lines=("connects",), logos={1: ("flower-mark",)},
+        axis,
+        inner_x,
+        NODE_Y,
+        inner_width,
+        NODE_HEIGHT,
+        color=BLUE,
+        title=f"SuperNode {name}",
+        lines=("connects",),
+        logos={1: ("flower-mark",)},
     )
     labelled_box(
-        axis, inner_x, APP_Y, inner_width, APP_HEIGHT, color=BLUE,
-        title=f"ClientApp {name}", lines=("trains",),
+        axis,
+        inner_x,
+        APP_Y,
+        inner_width,
+        APP_HEIGHT,
+        color=BLUE,
+        title=f"ClientApp {name}",
+        lines=("trains",),
         logos={1: ("nvidia", "pytorch")},
     )
     labelled_box(
-        axis, inner_x, STORAGE_Y, inner_width, SMALL_HEIGHT, color=ACCENT,
-        title="Data", lines=("stays here",),
+        axis,
+        inner_x,
+        STORAGE_Y,
+        inner_width,
+        SMALL_HEIGHT,
+        color=ACCENT,
+        title="Data",
+        lines=("stays here",),
     )
     labelled_box(
-        axis, inner_x, CPU_Y, inner_width, SMALL_HEIGHT, color=BLUE,
-        title="CPU nodes", lines=("make the data",),
+        axis,
+        inner_x,
+        CPU_Y,
+        inner_width,
+        SMALL_HEIGHT,
+        color=BLUE,
+        title="CPU nodes",
+        lines=("make the data",),
     )
     centre = inner_x + inner_width / 2
-    arrow(axis, (centre, NODE_Y - 0.1), (centre, APP_Y + APP_HEIGHT + 0.1), BLUE,
-          both=True)
+    arrow(
+        axis,
+        (centre, NODE_Y - 0.1),
+        (centre, APP_Y + APP_HEIGHT + 0.1),
+        BLUE,
+        both=True,
+    )
     arrow(axis, (centre, STORAGE_Y + SMALL_HEIGHT + 0.1), (centre, APP_Y - 0.1), ACCENT)
     arrow(axis, (centre, CPU_Y + SMALL_HEIGHT + 0.1), (centre, STORAGE_Y - 0.1), ACCENT)
     # Each client connects out to the server, which sits above it.

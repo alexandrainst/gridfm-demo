@@ -27,21 +27,41 @@ tab_title(axis, 0.5, SERVER_TOP, "Server", DARK)
 INNER_Y, INNER_WIDTH, INNER_HEIGHT = 9.4, 3.5, 1.4
 CLI_X, LINK_X, APP_X = 0.7, 5.15, 9.6
 labelled_box(
-    axis, CLI_X, INNER_Y, INNER_WIDTH, INNER_HEIGHT, color=DARK, title="gridfm CLI",
+    axis,
+    CLI_X,
+    INNER_Y,
+    INNER_WIDTH,
+    INNER_HEIGHT,
+    color=DARK,
+    title="gridfm CLI",
     lines=("starts a run",),
 )
 labelled_box(
-    axis, LINK_X, INNER_Y, INNER_WIDTH, INNER_HEIGHT, color=DARK, title="SuperLink",
-    lines=("relays messages",), logos={0: ("flower-mark",)},
+    axis,
+    LINK_X,
+    INNER_Y,
+    INNER_WIDTH,
+    INNER_HEIGHT,
+    color=DARK,
+    title="SuperLink",
+    lines=("relays messages",),
+    logos={0: ("flower-mark",)},
 )
 labelled_box(
-    axis, APP_X, INNER_Y, INNER_WIDTH + 0.3, INNER_HEIGHT, color=DARK,
-    title="ServerApp", lines=("averages models",),
+    axis,
+    APP_X,
+    INNER_Y,
+    INNER_WIDTH + 0.3,
+    INNER_HEIGHT,
+    color=DARK,
+    title="ServerApp",
+    lines=("averages models",),
 )
 middle = INNER_Y + INNER_HEIGHT / 2
 arrow(axis, (CLI_X + INNER_WIDTH + 0.12, middle), (LINK_X - 0.12, middle), DARK)
-arrow(axis, (LINK_X + INNER_WIDTH + 0.12, middle), (APP_X - 0.12, middle), DARK,
-      both=True)
+arrow(
+    axis, (LINK_X + INNER_WIDTH + 0.12, middle), (APP_X - 0.12, middle), DARK, both=True
+)
 
 # One client per HPC site, with three parts from the top to the bottom.
 SITE_Y, SITE_TOP, SITE_WIDTH, SITE_GAP = 0.15, 7.5, 4.2, 0.4
@@ -50,20 +70,39 @@ STORAGE_Y, CPU_Y, SMALL_HEIGHT = 2.35, 0.35, 1.35
 for index, name in enumerate(("1", "2", "$N$")):
     x = 0.25 + index * (SITE_WIDTH + SITE_GAP)
     inner_x, inner_width = x + 0.2, SITE_WIDTH - 0.4
-    box(axis, x, SITE_Y, SITE_WIDTH, SITE_TOP - SITE_Y, BLUE, fill=CLIENT_TINT,
-        zorder=0)
+    box(
+        axis, x, SITE_Y, SITE_WIDTH, SITE_TOP - SITE_Y, BLUE, fill=CLIENT_TINT, zorder=0
+    )
     tab_title(axis, x + 0.3, SITE_TOP, f"Client {name} (HPC)", BLUE)
     labelled_box(
-        axis, inner_x, GPU_Y, inner_width, GPU_HEIGHT, color=BLUE, title="GPU nodes",
+        axis,
+        inner_x,
+        GPU_Y,
+        inner_width,
+        GPU_HEIGHT,
+        color=BLUE,
+        title="GPU nodes",
         lines=("SuperNode", "ClientApp", "Slurm, Apptainer"),
         logos={0: ("nvidia",), 1: ("flower-mark",), 2: ("pytorch",)},
     )
     labelled_box(
-        axis, inner_x, STORAGE_Y, inner_width, SMALL_HEIGHT, color=ACCENT,
-        title="Storage", lines=("data stays here",),
+        axis,
+        inner_x,
+        STORAGE_Y,
+        inner_width,
+        SMALL_HEIGHT,
+        color=ACCENT,
+        title="Storage",
+        lines=("data stays here",),
     )
     labelled_box(
-        axis, inner_x, CPU_Y, inner_width, SMALL_HEIGHT, color=BLUE, title="CPU nodes",
+        axis,
+        inner_x,
+        CPU_Y,
+        inner_width,
+        SMALL_HEIGHT,
+        color=BLUE,
+        title="CPU nodes",
         lines=("make the data",),
     )
     centre = inner_x + inner_width / 2
