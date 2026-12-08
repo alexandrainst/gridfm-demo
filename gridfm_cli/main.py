@@ -13,6 +13,7 @@ from .flower import is_reachable, run_experiment
 from .paths import OUTPUTS_DIR
 from .predict import predict_run
 from .runs import missing_model_files
+from .ui import confirm, is_interactive, select, setup_logging
 
 Backend = t.Literal["docker", "local"]
 
@@ -46,13 +47,20 @@ ExperimentArgument = t.Annotated[
         show_default=False,
     ),
 ]
-BackendOption = t.Annotated[Backend, typer.Option(help="Where the federation runs.")]
+BackendOption = t.Annotated[
+    Backend | None,
+    typer.Option(
+        help="Where the federation runs. Asked for at a terminal if left out, "
+        "otherwise docker.",
+        show_default=False,
+    ),
+]
 
 
 @app.callback()
 def main() -> None:
     """Run federated learning experiments on local Flower federations."""
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    setup_logging()
 
 
 @app.command(help="Generate the synthetic data of each client in a federation.")
@@ -90,9 +98,7 @@ def build(federation: FederationArgument = None) -> None:
 
 
 @app.command(help="Start a federation.")
-def up(
-    federation: FederationArgument = None, backend: BackendOption = "docker"
-) -> None:
+def up(federation: FederationArgument = None, backend: BackendOption = None) -> None:
     """Start a federation.
 
     The `docker` backend starts the containers in the background. The `local`
@@ -113,7 +119,16 @@ def up(
           fixes it are logged.
     """
     chosen = choose_federation(federation=federation)
+    backend = _choose_backend(backend=backend)
     missing = clients_without_data(federation=chosen)
+    if missing and is_interactive():
+        if confirm(
+            message=f"The clients {', '.join(missing)} of {chosen} have no data. "
+            "Generate it now?",
+            default=True,
+        ):
+            generate_data(federation=chosen, force=False)
+            missing = clients_without_data(federation=chosen)
     if missing:
         logger.error(
             f"The clients {', '.join(missing)} of {chosen} have no data. Generate it "
@@ -136,9 +151,7 @@ def up(
 
 
 @app.command(help="Run an experiment on the running federation and stream its logs.")
-def run(
-    experiment: ExperimentArgument = None, backend: BackendOption = "docker"
-) -> None:
+def run(experiment: ExperimentArgument = None, backend: BackendOption = None) -> None:
     """Run an experiment on the running federation and stream its logs.
 
     Submits the experiment to the SuperLink on 127.0.0.1.
@@ -156,6 +169,7 @@ def run(
           logged.
     """
     chosen = choose_experiment(experiment=experiment)
+    backend = _choose_backend(backend=backend)
     if not is_reachable(address=local.SUPERLINK_ADDRESS, timeout=1.0):
         flag = "" if backend == "docker" else f" --backend {backend}"
         logger.error(
@@ -210,9 +224,7 @@ def predict(federation: FederationArgument = None, run: RunArgument = None) -> N
 
 
 @app.command(help="Stop a federation.")
-def down(
-    federation: FederationArgument = None, backend: BackendOption = "docker"
-) -> None:
+def down(federation: FederationArgument = None, backend: BackendOption = None) -> None:
     """Stop a federation: remove its containers.
 
     With the `local` backend, only logs that the federation stops with Ctrl+C in the
@@ -225,6 +237,7 @@ def down(
           Where the federation runs.
     """
     chosen = choose_federation(federation=federation)
+    backend = _choose_backend(backend=backend)
     if backend == "docker":
         compose(federation=chosen, args=["down"])
     else:
@@ -255,6 +268,30 @@ def clean(
     chosen = choose_federation(federation=federation)
     _require_down(federation=chosen)
     delete_data(federation=chosen, confirm=not yes)
+
+
+def _choose_backend(backend: Backend | None) -> Backend:
+    """Return the backend, asking the user to choose one if none is given.
+
+    Args:
+        backend:
+          The given backend, or `None` to ask the user.
+
+    Returns:
+        `backend` if given, else the user's choice at a terminal, else `docker`.
+    """
+    if backend is not None:
+        return backend
+    if not is_interactive():
+        return "docker"
+    return t.cast(
+        Backend,
+        select(
+            message="Where does the federation run?",
+            options=list(t.get_args(Backend)),
+            default="docker",
+        ),
+    )
 
 
 def _require_down(federation: str) -> None:

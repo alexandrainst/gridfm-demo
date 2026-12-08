@@ -99,12 +99,15 @@ when the client can see one and on the CPU otherwise.
 ## Usage
 
 Run the demo with the `gridfm` command. Each command takes a federation from
-`federations/` or an experiment from `flower_app/experiments/` as its argument, and asks
-for one if it is left out. [Background](#background) describes the available federations
-and experiments, and `uv run gridfm --help` lists all commands.
+`federations/` or an experiment from `flower_app/experiments/` as its argument. At a
+terminal, it asks for one with a menu if it is left out; in a script it stops with an
+error instead. [Background](#background) describes the available federations and
+experiments, and `uv run gridfm --help` lists all commands. Messages go to standard
+error, in color only at a terminal and without `NO_COLOR` set.
 
 `gridfm up`, `gridfm run` and `gridfm down` work on one of two backends, chosen with
-`--backend`. Give the same backend to all three:
+`--backend`. Without it, they ask at a terminal and use `docker` in a script. Give the
+same backend to all three:
 
 | Aspect      | `docker`                                     | `local`                                   |
 | ----------- | -------------------------------------------- | ----------------------------------------- |
@@ -122,7 +125,8 @@ The SuperLink listens on port 8000, so one federation runs at a time on a machin
 ### Generate Data
 
 Generate the synthetic data of each client in a federation. The data is written to
-`federations/<federation>/data/`, and clients that already have data are skipped:
+`federations/<federation>/data/`, and clients that already have data are skipped. At a
+terminal, `gridfm up` also offers to generate missing data:
 
 ```bash
 uv run gridfm data <federation>
@@ -219,7 +223,8 @@ job script without one.
 
 ### Delete Data
 
-Delete the generated data of the federation after asking for confirmation:
+Delete the generated data of the federation after asking for confirmation. Add `--yes`
+to skip the question, which a script must do:
 
 ```bash
 uv run gridfm clean <federation>

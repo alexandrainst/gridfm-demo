@@ -17,6 +17,7 @@ from types import FrameType
 from .clients import ClientData, host_node_config, read_clients
 from .flower import SUPERLINK_PORT, is_reachable
 from .paths import OUTPUTS_DIR
+from .ui import summary
 
 logger = logging.getLogger(__name__)
 
@@ -144,22 +145,29 @@ def serve(federation: str) -> None:
                     homes=homes,
                     children=children,
                 )
-            logger.info(_ready_message())
+            _show_ready(federation=federation)
             _supervise(children=children)
     except _Stop:
         pass
     logger.info("The federation has stopped.")
 
 
-def _ready_message() -> str:
-    """Return the message that the federation is running.
+def _show_ready(federation: str) -> None:
+    """Write to the console that the federation runs and what comes next.
 
-    Returns:
-        The commands that run an experiment and stop the federation.
+    Args:
+        federation:
+          Name of the federation.
     """
-    return (
-        "The federation is running. Press Ctrl+C to stop it. Run an experiment from "
-        "another terminal with:\n\n    uv run gridfm run <experiment> --backend local\n"
+    summary(
+        title="The federation is running",
+        rows={"Federation": federation},
+        commands={
+            "Run an experiment from another terminal": (
+                "uv run gridfm run <experiment> --backend local"
+            ),
+            "Stop it": "Press Ctrl+C",
+        },
     )
 
 

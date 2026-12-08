@@ -25,6 +25,9 @@ Demonstration of how federated learning can train a foundation model for the pow
   passes to `flwr run` through `FLWR_HOME`
 - `gridfm` stores no state files. Each command asks Docker Compose or port 8000 what
   runs, so `up`, `run` and `down` take `--backend`
+- `gridfm_cli/ui.py` holds the console and the questions. Messages are logged and
+  written to standard error with rich. Questions are asked only when standard input and
+  output are terminals, so every question also has an argument or flag
 - `torch-scatter`, which gridfm-graphkit imports, is built from source by `uv sync`,
   which needs a C++ compiler
 
