@@ -50,25 +50,54 @@ for x, client in ((0.45, 1), (9.45, 2)):
 # The results, on the machine and outside the containers.
 labelled_box(axis, RIGHT_X, TOP_Y, WIDTH, 0.9, color=ACCENT, title="Model output")
 for x, client in ((LEFT_X, 1), (RIGHT_X, 2)):
-    labelled_box(axis, x, DATA_Y, WIDTH, 0.9, color=ACCENT, title=f"Client {client} data")
+    labelled_box(
+        axis, x, DATA_Y, WIDTH, 0.9, color=ACCENT, title=f"Client {client} data"
+    )
 
 # The containers.
 labelled_box(
-    axis, LINK_X, SERVER_ROW, WIDTH, SERVER_HEIGHT, color=DARK, title="SuperLink",
-    lines=("relays messages",), logos={0: ("flower-mark",)},
+    axis,
+    LINK_X,
+    SERVER_ROW,
+    WIDTH,
+    SERVER_HEIGHT,
+    color=DARK,
+    title="SuperLink",
+    lines=("relays messages",),
+    logos={0: ("flower-mark",)},
 )
 labelled_box(
-    axis, RIGHT_X, SERVER_ROW, WIDTH, SERVER_HEIGHT, color=DARK, title="ServerApp",
+    axis,
+    RIGHT_X,
+    SERVER_ROW,
+    WIDTH,
+    SERVER_HEIGHT,
+    color=DARK,
+    title="ServerApp",
     lines=("averages models",),
 )
 for x, client in ((LEFT_X, 1), (RIGHT_X, 2)):
     labelled_box(
-        axis, x, NODE_ROW, WIDTH, NODE_HEIGHT, color=BLUE, title=f"SuperNode {client}",
-        lines=(f"for client {client}",), logos={1: ("flower-mark",)},
+        axis,
+        x,
+        NODE_ROW,
+        WIDTH,
+        NODE_HEIGHT,
+        color=BLUE,
+        title=f"SuperNode {client}",
+        lines=(f"for client {client}",),
+        logos={1: ("flower-mark",)},
     )
     labelled_box(
-        axis, x, APP_ROW, WIDTH, APP_HEIGHT, color=BLUE, title=f"ClientApp {client}",
-        lines=("training",), logos={1: ("nvidia", "pytorch")},
+        axis,
+        x,
+        APP_ROW,
+        WIDTH,
+        APP_HEIGHT,
+        color=BLUE,
+        title=f"ClientApp {client}",
+        lines=("training",),
+        logos={1: ("nvidia", "pytorch")},
     )
 
 # What passes between them.
@@ -79,11 +108,20 @@ text(axis, RIGHT - 0.3, 10.2, "metrics, model", align="right")
 for node in (LEFT, RIGHT):
     # The SuperLink to each SuperNode, and each SuperNode to its ClientApp.
     sign = -1 if node == LEFT else 1
-    arrow(axis, (LINK + sign * 0.9, SERVER_ROW - 0.1),
-          (node + sign * -1.0, NODE_ROW + NODE_HEIGHT + 0.1), DARK,
-          both=True)
-    arrow(axis, (node, NODE_ROW - 0.1), (node, APP_ROW + APP_HEIGHT + 0.1), BLUE,
-          both=True)
+    arrow(
+        axis,
+        (LINK + sign * 0.9, SERVER_ROW - 0.1),
+        (node + sign * -1.0, NODE_ROW + NODE_HEIGHT + 0.1),
+        DARK,
+        both=True,
+    )
+    arrow(
+        axis,
+        (node, NODE_ROW - 0.1),
+        (node, APP_ROW + APP_HEIGHT + 0.1),
+        BLUE,
+        both=True,
+    )
     arrow(axis, (node, DATA_Y + 0.9 + 0.1), (node, APP_ROW - 0.1), ACCENT)
 text(axis, LINK, 5.6, "model weights", color=DARK)
 text(axis, LINK, 5.1, "validation loss", color=DARK)

@@ -93,14 +93,7 @@ def text(
 ) -> None:
     """Draw one line of text, centred vertically on y."""
     axis.text(
-        x,
-        y,
-        content,
-        ha=align,
-        va="center",
-        fontsize=size,
-        color=color,
-        zorder=4,
+        x, y, content, ha=align, va="center", fontsize=size, color=color, zorder=4
     )
 
 
@@ -121,10 +114,7 @@ def logo(
     left = x - width if align == "right" else x
     x_limits, y_limits = axis.get_xlim(), axis.get_ylim()
     axis.imshow(
-        image,
-        extent=(left, left + width, y, y + height),
-        aspect="auto",
-        zorder=4,
+        image, extent=(left, left + width, y, y + height), aspect="auto", zorder=4
     )
     axis.set_xlim(x_limits)
     axis.set_ylim(y_limits)
@@ -174,6 +164,13 @@ def tab_title(
 ) -> None:
     """Write a title on the top border of a box, the way a tab would."""
     axis.text(
-        x, y, content, ha=align, va="center", fontsize=TITLE_SIZE, color=color,
-        zorder=5, bbox={"facecolor": fill, "edgecolor": "none", "pad": 6},
+        x,
+        y,
+        content,
+        ha=align,
+        va="center",
+        fontsize=TITLE_SIZE,
+        color=color,
+        zorder=5,
+        bbox={"facecolor": fill, "edgecolor": "none", "pad": 6},
     )

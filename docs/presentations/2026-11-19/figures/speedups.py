@@ -33,7 +33,9 @@ axis.set_xlim(1, 500000)
 axis.set_yticks(range(len(BARS)), labels, fontsize=18, color="#002A3F")
 axis.set_xticks([1, 10, 100, 1000, 10000], ["1x", "10x", "100x", "1,000x", "10,000x"])
 axis.tick_params(axis="x", labelsize=18, colors="#002A3F")
-axis.set_xlabel("Speed-up over the classical method, log scale", fontsize=18, color="#002A3F")
+axis.set_xlabel(
+    "Speed-up over the classical method, log scale", fontsize=18, color="#002A3F"
+)
 for side in ("top", "right"):
     axis.spines[side].set_visible(False)
 figure.tight_layout()
